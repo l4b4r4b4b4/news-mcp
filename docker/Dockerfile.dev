@@ -22,8 +22,8 @@ RUN groupadd --gid 1000 appgroup && \
 
 WORKDIR /app
 
-# Copy dependency files
-COPY pyproject.toml uv.lock ./
+# Copy dependency files and README (hatchling needs README.md during sync)
+COPY pyproject.toml uv.lock README.md ./
 
 # Install all dependencies including dev
 RUN uv sync --frozen
@@ -43,9 +43,9 @@ ENV PYTHONPATH="/app"
 ENV PYTHONUNBUFFERED=1
 ENV PYTHONDONTWRITEBYTECODE=1
 
-# Expose SSE port
+# Expose HTTP port
 EXPOSE 8000
 
-# Development mode: Run with auto-reload
+# Development mode: Run with streamable-http (recommended for remote/Docker)
 # Mount your local app/ directory to /app/app for hot reload
-CMD ["uv", "run", "news-mcp", "--transport", "sse", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uv", "run", "news-mcp", "streamable-http", "--host", "0.0.0.0", "--port", "8000"]
