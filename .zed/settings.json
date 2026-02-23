@@ -1,15 +1,10 @@
 {
-  "terminal": {
-    "env": {
-      "PYTHONPATH": "./src",
-    },
-  },
   "lsp": {
     "pyright": {
       "settings": {
         "python.pythonPath": ".venv/bin/python",
         "python.analysis": {
-          "extraPaths": ["src"],
+          "extraPaths": ["app"],
           "diagnosticMode": "workspace",
           "typeCheckingMode": "strict",
         },
@@ -55,16 +50,7 @@
     },
     "news-mcp-server-local": {
       "command": "npx",
-      "args": ["mcp-remote", "http://localhost:8000/mcp"],
-    },
-    "news-mcp-lib": {
-      "command": "uvx",
-      "args": ["news-mcp", "stdio"],
-      "env": {
-        "LANGFUSE_PUBLIC_KEY": "",
-        "LANGFUSE_SECRET_KEY": "",
-        "LANGFUSE_HOST": "https://cloud.langfuse.com",
-      },
+      "args": ["mcp-remote", "http://127.0.0.1:8000/mcp"],
     },
   },
 }

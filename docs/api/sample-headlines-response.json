@@ -1,0 +1,45 @@
+{
+    "status": "ok",
+    "totalResults": 34,
+    "articles": [
+        {
+            "source": {
+                "id": "the-washington-post",
+                "name": "The Washington Post"
+            },
+            "author": "Evan Halper, Dan Lamothe",
+            "title": "Trump\u2019s talk of sending a hospital ship to Greenland puzzles leaders - The Washington Post",
+            "description": "Trump says he\u2019s sending a ship to care for Greenland\u2019s sick. But the territory doesn\u2019t want the help and the U.S. appears to have no hospital ships available to send.",
+            "url": "https://www.washingtonpost.com/politics/2026/02/22/trump-greenland-hospital-ship/",
+            "urlToImage": "https://www.washingtonpost.com/wp-apps/imrs.php?src=https://cloudfront-us-east-1.images.arcpublishing.com/wapo/KVM7HGRI5QI63KIK7TSACXP4R4.jpg&w=1440",
+            "publishedAt": "2026-02-22T21:52:24Z",
+            "content": "Greenland doesnt want the help, and the U.S. doesnt appear to have any hospital ships available to send.\r\nUpdated February 22, 2026 at 12:35 p.m. ESTtoday at 12:35 p.m. EST"
+        },
+        {
+            "source": {
+                "id": null,
+                "name": "BBC News"
+            },
+            "author": null,
+            "title": "Armed man killed after entering secure perimeter of Trump's residence, Secret Service says - BBC",
+            "description": "The suspect was carrying a shotgun and fuel can when he was killed, officers said. Trump was in Washington DC at the time.",
+            "url": "https://www.bbc.com/news/articles/cp32l9w9pgyo",
+            "urlToImage": "https://ichef.bbci.co.uk/news/1024/branded_news/a550/live/c7902e10-1002-11f1-909d-47e99fcb7a58.jpg",
+            "publishedAt": "2026-02-22T21:44:24Z",
+            "content": "In July 2024, Trump was shot in the ear as he stood in front of crowds in Butler, Pennsylvania. One bystander was killed and two were injured in the shooting. The shooter, 20-year-old Matthew Crooks,\u2026 [+82 chars]"
+        },
+        {
+            "source": {
+                "id": null,
+                "name": "NBCSports.com"
+            },
+            "author": "Nicholas Mendola, Joe Prince-Wright",
+            "title": "Tottenham Hotspur 1-4 Arsenal: Eze, Gyokeres ooze class in North London derby rout - NBC Sports",
+            "description": "Eberechi Eze and Viktor Gyokeres bagged braces to relaunch Arsenal's title hopes with a 4-1 win over rivals Spurs in a North London derby at Tottenham Hotspur Stadium on Sunday.",
+            "url": "https://www.nbcsports.com/soccer/news/north-london-derby-recap-tottenham-hotspur-vs-arsenal-score-analysis-video-highlights",
+            "urlToImage": "https://nbcsports.brightspotcdn.com/dims4/default/af5c919/2147483647/strip/true/crop/2258x1270+0+118/resize/1440x810!/quality/90/?url=https%3A%2F%2Fnbc-sports-production-nbc-sports.s3.us-east-1.amazonaws.com%2Fbrightspot%2Fa3%2Fd2%2Fa406eb37434ebf0c7024a3960e28%2Fhttps-delivery-gettyimages.com%2Fdownloads%2F2262990363",
+            "publishedAt": "2026-02-22T21:40:40Z",
+            "content": "LONDON Eberechi Eze and Viktor Gyokeres bagged braces to relaunch Arsenals title hopes with a 4-1 win over rivals Spurs in a North London derby at Tottenham Hotspur Stadium on Sunday.\r\nMORE Mikel Art\u2026 [+12664 chars]"
+        }
+    ]
+}

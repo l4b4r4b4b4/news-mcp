@@ -1,17 +1,16 @@
-"""News MCP - FastMCP Server with RefCache and Langfuse Tracing.
+"""News MCP - Agentic NewsAPI.org MCP Server with RefCache and Langfuse Tracing.
 
-This module creates and configures the FastMCP server, wiring together
-tools from the modular tools package.
+This module creates and configures the FastMCP server providing NewsAPI.org
+integration tools with intelligent caching, article versioning, ChromaDB
+semantic search, and optional Supabase persistence.
 
 Features:
-- Reference-based caching for large results
-- Preview generation (sample, truncate, paginate strategies)
-- Pagination for accessing large datasets
-- Access control (user vs agent permissions)
-- Private computation (EXECUTE without READ)
-
+- NewsAPI.org search tools (headlines, everything, sources)
+- Full article content extraction via trafilatura
+- Article versioning (track content changes over time)
+- ChromaDB semantic search with auto-index-on-search
+- Reference-based caching for large results (mcp-refcache)
 - Langfuse tracing integration for observability
-
 
 Usage:
     # Run with typer CLI
@@ -47,27 +46,42 @@ from app.tracing import TracedRefCache
 
 mcp = FastMCP(
     name="News MCP",
-    instructions=f"""Agentic NewsAPI.org MCP server with semantic search, article versioning, ChromaDB retrieval, and Supabase persistence
+    instructions=f"""Agentic NewsAPI.org MCP server with semantic search, article versioning,
+ChromaDB retrieval, and optional Supabase persistence.
 
+This server provides tools for searching and discovering news content with
+intelligent caching to respect the NewsAPI.org free-tier limit (100 req/day).
 
-All tool calls are traced to Langfuse with:
-- User ID and Session ID from context (for filtering/aggregation)
-- Full context metadata (org_id, agent_id, cache_namespace)
-- Cache operation spans with hit/miss tracking
+Search Tools (planned):
+- search_headlines: Top headlines by country/category/source (cached 30min)
+- search_everything: Full-text article search with date ranges (cached 1h)
+- list_sources: Available news sources with metadata (cached 24h)
 
-Enable test mode with enable_test_context() to simulate different users.
+Article Extraction & Versioning (planned):
+- get_article_content: Extract full article text from URL (cached permanently, versioned)
+- get_article_versions: List all versions of an article by URL
 
+Semantic Search Tools (planned):
+- warmup_semantic_search: Pre-load embedding model (~270MB on first run)
+- semantic_search_articles: Natural language search (auto-indexes missing articles)
+- index_source_articles: Bulk-index recent articles from a source
+- get_indexed_articles: List articles in the vector database
+- delete_indexed_article: Remove an article from the index
 
-Available tools:
-
-
+Cache Management:
 - get_cached_result: Retrieve or paginate through cached results
+- Admin tools available for cache inspection and management
 
-- enable_test_context: Enable/disable test context for Langfuse demos
-- set_test_context: Set test context values for user attribution
+Tracing (Langfuse):
+- enable_test_context: Enable/disable test context for tracing demos
+- set_test_context: Set test context values (user_id, session_id, etc.)
 - reset_test_context: Reset test context to defaults
 - get_trace_info: Get current Langfuse tracing status
 
+Configuration:
+- NEWS_API_KEY: Required for all NewsAPI search tools
+- CHROMA_HOST/CHROMA_PORT: ChromaDB server for semantic search (default: localhost:8100)
+- SUPABASE_URL/SUPABASE_KEY: Optional persistent storage for articles and versions
 
 {cache_instructions()}
 """,

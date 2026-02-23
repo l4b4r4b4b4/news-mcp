@@ -3,6 +3,11 @@
 Uses pydantic-settings for environment-based configuration with validation.
 
 Environment Variables:
+    NEWS_API_KEY: NewsAPI.org API key (required for news tools)
+    CHROMA_HOST: ChromaDB server host for semantic search (default: localhost)
+    CHROMA_PORT: ChromaDB server port (default: 8100)
+    SUPABASE_URL: Supabase project URL for persistent storage (optional)
+    SUPABASE_KEY: Supabase service role key for write access (optional)
     CACHE_BACKEND: Cache backend type - memory, sqlite, redis (default: auto)
     REDIS_URL: Redis connection URL (default: redis://localhost:6379)
     SQLITE_PATH: SQLite database path (default: XDG data dir)
@@ -25,7 +30,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 def _get_default_sqlite_path() -> str:
-    """Get XDG-compliant default SQLite path."""
+    """Get XDG-compliant default SQLite path for RefCache persistence."""
     xdg_data_home = os.environ.get("XDG_DATA_HOME")
     if xdg_data_home:
         base_dir = Path(xdg_data_home)
@@ -36,7 +41,16 @@ def _get_default_sqlite_path() -> str:
 
 
 class Settings(BaseSettings):
-    """Application settings loaded from environment variables."""
+    """Application settings loaded from environment variables.
+
+    Groups:
+        - NewsAPI: API key for newsapi.org access
+        - ChromaDB: Semantic search vector database (server mode, thin client)
+        - Supabase: Optional persistent storage for articles and versions
+        - Cache: RefCache backend configuration
+        - Server: FastMCP HTTP transport settings
+        - Langfuse: Optional observability/tracing
+    """
 
     model_config = SettingsConfigDict(
         env_prefix="",
@@ -44,7 +58,38 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    # Cache backend configuration
+    # ── NewsAPI configuration ────────────────────────────────────────────
+    news_api_key: str | None = Field(
+        default=None,
+        description="NewsAPI.org API key. Required for headline/article search tools.",
+    )
+
+    # ── ChromaDB configuration (server mode, thin client) ────────────────
+    chroma_host: str = Field(
+        default="localhost",
+        description="ChromaDB server host. The MCP server connects via HttpClient.",
+    )
+    chroma_port: int = Field(
+        default=8100,
+        ge=1,
+        le=65535,
+        description="ChromaDB server port. Default 8100 to avoid conflict with FastMCP 8000.",
+    )
+
+    # ── Supabase configuration (optional persistent storage) ─────────────
+    supabase_url: str | None = Field(
+        default=None,
+        description="Supabase project URL (e.g. https://xxx.supabase.co).",
+    )
+    supabase_key: str | None = Field(
+        default=None,
+        description=(
+            "Supabase service role key (not anon key). "
+            "Required for write access to articles/versions tables."
+        ),
+    )
+
+    # ── Cache backend configuration ──────────────────────────────────────
     cache_backend: Literal["memory", "sqlite", "redis", "auto"] = Field(
         default="auto",
         description=(
@@ -60,7 +105,7 @@ class Settings(BaseSettings):
         description="SQLite database path for local persistence.",
     )
 
-    # Server configuration (for HTTP modes)
+    # ── Server configuration (for HTTP modes) ────────────────────────────
     fastmcp_port: int = Field(
         default=8000,
         ge=1,
@@ -72,7 +117,7 @@ class Settings(BaseSettings):
         description="Server host for SSE and streamable-http modes.",
     )
 
-    # Langfuse configuration (optional)
+    # ── Langfuse configuration (optional observability) ──────────────────
     langfuse_public_key: str | None = Field(
         default=None,
         description="Langfuse public key for tracing.",
@@ -86,11 +131,38 @@ class Settings(BaseSettings):
         description="Langfuse host URL.",
     )
 
+    # ── Validators ───────────────────────────────────────────────────────
+
     @field_validator("sqlite_path")
     @classmethod
     def expand_sqlite_path(cls, value: str) -> str:
         """Expand ~ in SQLite path."""
         return str(Path(value).expanduser())
+
+    # ── Derived properties ───────────────────────────────────────────────
+
+    @property
+    def news_api_enabled(self) -> bool:
+        """Check if NewsAPI key is configured."""
+        return bool(self.news_api_key)
+
+    @property
+    def chroma_enabled(self) -> bool:
+        """Check if ChromaDB connection is configured.
+
+        Always True since we have defaults, but can be used to check
+        if the server is actually reachable at runtime.
+        """
+        return bool(self.chroma_host and self.chroma_port)
+
+    @property
+    def supabase_enabled(self) -> bool:
+        """Check if Supabase credentials are configured.
+
+        Both URL and service role key are required for Supabase persistence.
+        When disabled, the server falls back to in-memory article storage.
+        """
+        return bool(self.supabase_url and self.supabase_key)
 
     @property
     def langfuse_enabled(self) -> bool:

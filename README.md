@@ -5,79 +5,102 @@
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
+Agentic [NewsAPI.org](https://newsapi.org/) tooling for AI agents via the [Model Context Protocol](https://modelcontextprotocol.io/), with semantic search over a self-building ChromaDB retrieval database, article versioning, and optional Supabase persistence.
 
+Built with [FastMCP](https://github.com/jlowin/fastmcp) and [mcp-refcache](https://github.com/l4b4r4b4b4/mcp-refcache).
 
+> **Status: v0.0.0** — Scaffolded release. Core infrastructure works (caching, tracing, CLI, Docker). NewsAPI tools and semantic search are under active development. See [CHANGELOG.md](CHANGELOG.md) for details.
 
-[![GHCR](https://img.shields.io/badge/GHCR-news-mcp-blue?logo=github)](https://ghcr.io/l4b4r4b4b4/news-mcp)
+## What This Does
 
-Agentic NewsAPI.org MCP server with semantic search, article versioning, ChromaDB retrieval, and Supabase persistence
+News MCP gives AI agents comprehensive access to news data with intelligent caching and a local retrieval database that grows organically through usage:
 
-Built with [FastMCP](https://github.com/jlowin/fastmcp) and [mcp-refcache](https://github.com/l4b4r4b4b4/mcp-refcache) for efficient handling of large data in AI agent tools.
+1. **Search** — Query NewsAPI.org for headlines, articles, and sources with aggressive caching to respect the 100 req/day free-tier limit.
+2. **Extract** — Fetch full article text from URLs using trafilatura (NewsAPI only returns ~200 chars).
+3. **Version** — Track article changes over time. Same URL fetched twice with different content creates a new version.
+4. **Retrieve** — Semantic search over all indexed articles via ChromaDB. Articles are auto-indexed on first search — no separate ingestion step.
+5. **Persist** — Optionally sync everything to Supabase for durable, cross-instance storage.
 
-## Features
+## Architecture
 
-- ✅ **Reference-Based Caching** - Return references instead of large data, reducing context window usage
-- ✅ **Preview Generation** - Automatic previews for large results (sample, truncate, paginate strategies)
-- ✅ **Pagination** - Navigate large datasets without loading everything at once
-- ✅ **Access Control** - Separate user and agent permissions for sensitive data
-- ✅ **Private Computation** - Let agents compute with values they cannot see
-- ✅ **Docker Ready** - Production-ready containers with Python slim base image
-- ✅ **GitHub Actions** - CI/CD with PyPI publishing and GHCR containers
-
-- ✅ **Langfuse Tracing** - Built-in observability integration
-
-- ✅ **Type-Safe** - Full type hints with Pydantic models
-- ✅ **Testing Ready** - pytest with 73% coverage requirement
-- ✅ **Pre-commit Hooks** - Ruff formatting and linting
+```
+┌───────────────────────────────────────────────────────┐
+│                  MCP Clients (Agents)                  │
+└─────────────────────────┬─────────────────────────────┘
+                          │ MCP Protocol (stdio / streamable-http)
+┌─────────────────────────▼─────────────────────────────┐
+│               FastMCP Server (server.py)               │
+│  ┌──────────────────────────────────────────────────┐  │
+│  │  RefCache (preview, pagination, access control)  │  │
+│  └──────────────────────────────────────────────────┘  │
+│  ┌───────────┐  ┌───────────────┐  ┌────────────────┐ │
+│  │  Search   │  │  Extraction & │  │   Semantic     │ │
+│  │  Tools    │  │  Versioning   │  │   Search Tools │ │
+│  └─────┬─────┘  └───────┬───────┘  └───────┬────────┘ │
+│        │                │                   │          │
+│  ┌─────▼─────┐  ┌───────▼───────┐  ┌───────▼────────┐ │
+│  │  NewsAPI  │  │  trafilatura  │  │   ChromaDB     │ │
+│  │  (httpx)  │  │  extractor    │  │  (thin client) │ │
+│  └───────────┘  └───────────────┘  └───────┬────────┘ │
+│                                            │          │
+│  ┌─────────────────────────────────────────▼────────┐ │
+│  │            Supabase (optional)                    │ │
+│  │  sources │ articles │ article_versions │ tracking │ │
+│  └──────────────────────────────────────────────────┘ │
+└───────────────────────────────────────────────────────┘
+        ▲                                ▲
+        │                                │
+  ┌─────┴──────┐                ┌────────┴───────┐
+  │ NewsAPI.org │                │ ChromaDB Server│
+  │ (external)  │                │ (Docker)       │
+  └─────────────┘                └────────────────┘
+```
 
 ## Quick Start
 
 ### Prerequisites
 
 - Python 3.12+
-- [uv](https://github.com/astral-sh/uv) (recommended) or pip
+- [uv](https://github.com/astral-sh/uv) package manager
+- A [NewsAPI.org](https://newsapi.org/register) API key (free tier: 100 req/day)
+- Docker (for ChromaDB semantic search — optional for basic search tools)
 
 ### Installation
 
 ```bash
-# Clone the repository
+# Clone and install
 git clone https://github.com/l4b4r4b4b4/news-mcp
 cd news-mcp
-
-# Install dependencies
 uv sync
 
-# Run the server (stdio mode for Claude Desktop)
-uv run news-mcp
+# Set your API key
+export NEWS_API_KEY="your-newsapi-key-here"
 
-# Run the server (SSE/HTTP mode for deployment)
-uv run news-mcp --transport sse --port 8000
+# Run the server (stdio mode for Claude Desktop / Zed)
+uv run news-mcp stdio
+
+# Or HTTP mode for remote deployment
+uv run news-mcp streamable-http --port 8000
 ```
 
 ### Install from PyPI
 
 ```bash
-# Run directly with uvx (no install needed)
-uvx news-mcp stdio
+# Run directly (no install needed)
+NEWS_API_KEY="your-key" uvx news-mcp stdio
 
-# Or install globally
+# Or install as a tool
 uv tool install news-mcp
-news-mcp --help
 ```
 
-### Docker Deployment
+### Start ChromaDB (for Semantic Search)
 
 ```bash
-# Pull and run from GHCR
-docker pull ghcr.io/l4b4r4b4b4/news-mcp:latest
-docker run -p 8000:8000 ghcr.io/l4b4r4b4b4/news-mcp:latest
+# Start the ChromaDB vector database server
+docker compose up chromadb -d
 
-# Or build locally with Docker Compose
-docker compose up
-
-# Build images manually
-docker compose --profile build build base
-docker compose build
+# Verify it's running
+curl http://localhost:8100/api/v1/heartbeat
 ```
 
 ### Using with Claude Desktop
@@ -88,9 +111,11 @@ Add to your `claude_desktop_config.json`:
 {
   "mcpServers": {
     "news-mcp": {
-      "command": "uv",
-      "args": ["run", "news-mcp"],
-      "cwd": "/path/to/news-mcp"
+      "command": "uvx",
+      "args": ["news-mcp", "stdio"],
+      "env": {
+        "NEWS_API_KEY": "your-newsapi-key-here"
+      }
     }
   }
 }
@@ -100,190 +125,132 @@ Add to your `claude_desktop_config.json`:
 
 The project includes `.zed/settings.json` pre-configured for MCP context servers.
 
+## Tools
+
+### Available Now (v0.0.0)
+
+| Tool | Description |
+|------|-------------|
+| `get_cached_result` | Retrieve or paginate through cached results |
+| `health_check` | Server health status |
+| `enable_test_context` | Enable/disable Langfuse test context |
+| `set_test_context` | Set test context values for tracing |
+| `reset_test_context` | Reset test context to defaults |
+| `get_trace_info` | Get current Langfuse tracing status |
+
+### Planned (v0.1.0+)
+
+| Tool | Description | Cache TTL |
+|------|-------------|-----------|
+| `search_headlines` | Top headlines by country/category/source | 30 min |
+| `search_everything` | Full-text article search with date ranges | 1 hour |
+| `list_sources` | Available news sources with metadata | 24 hours |
+| `get_article_content` | Extract full article text from URL (versioned) | Permanent |
+| `get_article_versions` | List all versions of an article by URL | — |
+| `semantic_search_articles` | Natural language search (auto-indexes on the fly) | — |
+| `index_source_articles` | Bulk-index recent articles from a source | — |
+| `get_indexed_articles` | List articles in the vector database | — |
+| `delete_indexed_article` | Remove an article from the index | — |
+| `warmup_semantic_search` | Pre-load the embedding model | — |
+
+## Environment Variables
+
+| Variable | Required | Default | Description |
+|----------|----------|---------|-------------|
+| `NEWS_API_KEY` | Yes (for news tools) | — | NewsAPI.org API key |
+| `CHROMA_HOST` | No | `localhost` | ChromaDB server host |
+| `CHROMA_PORT` | No | `8100` | ChromaDB server port |
+| `SUPABASE_URL` | No | — | Supabase project URL |
+| `SUPABASE_KEY` | No | — | Supabase service role key |
+| `LANGFUSE_PUBLIC_KEY` | No | — | Langfuse public key for tracing |
+| `LANGFUSE_SECRET_KEY` | No | — | Langfuse secret key for tracing |
+| `LANGFUSE_HOST` | No | `https://cloud.langfuse.com` | Langfuse host URL |
+| `CACHE_BACKEND` | No | `auto` | RefCache backend: `memory`, `sqlite`, `redis`, `auto` |
+| `REDIS_URL` | No | `redis://localhost:6379` | Redis URL (when using redis backend) |
+| `FASTMCP_PORT` | No | `8000` | Server port for HTTP modes |
+| `FASTMCP_HOST` | No | `0.0.0.0` | Server host for HTTP modes |
 
 ## Project Structure
 
 ```
 news-mcp/
-├── app/                     # Application code
-│   ├── __init__.py          # Version export
-│   ├── server.py            # Main server with tools
-│   ├── tools/               # Tool modules
-│   └── __main__.py          # CLI entry point
-├── tests/                   # Test suite
-│   ├── conftest.py          # Pytest fixtures
-│   └── test_server.py       # Server tests
-├── docker/
-│   ├── Dockerfile.base      # Python slim base image with dependencies
-│   ├── Dockerfile           # Production image (extends base)
-│   └── Dockerfile.dev       # Development with hot reload
-├── .github/
-│   └── workflows/
-│       ├── ci.yml           # CI pipeline (lint, test, security)
-│       ├── publish.yml      # PyPI trusted publisher
-│       └── release.yml      # Docker build & publish to GHCR
-├── .agent/                  # AI assistant workspace
-│   └── goals/
-│       └── 00-Template-Goal/  # Goal tracking template
-├── pyproject.toml           # Project config
-├── docker-compose.yml       # Local development & production
-├── flake.nix                # Nix dev shell
-└── .rules                   # AI assistant guidelines
+├── app/                          # Application code
+│   ├── __init__.py               # Version and re-exports
+│   ├── __main__.py               # Typer CLI entry point
+│   ├── config.py                 # Pydantic settings (env vars)
+│   ├── server.py                 # FastMCP server + tool registration
+│   ├── tracing.py                # Langfuse TracedRefCache
+│   ├── prompts/                  # MCP prompt templates
+│   └── tools/                    # Tool modules
+│       ├── cache.py              # get_cached_result factory
+│       ├── health.py             # health_check factory
+│       ├── context.py            # Langfuse test context tools
+│       └── newsapi/              # (planned) NewsAPI integration
+│           ├── client.py         # Async httpx client
+│           ├── models.py         # Pydantic data models
+│           ├── search.py         # Search tool implementations
+│           ├── extractor.py      # trafilatura article extraction
+│           ├── version_store.py  # Article version storage protocol
+│           └── semantic/         # ChromaDB semantic search
+├── migrations/                   # (planned) Supabase SQL migrations
+├── tests/                        # Test suite (75 tests, ≥73% coverage)
+├── docker/                       # Dockerfile variants
+├── .github/workflows/            # CI/CD pipelines
+├── .agent/goals/                 # Development goal tracking
+├── pyproject.toml                # Project configuration (uv)
+├── docker-compose.yml            # Local dev: news-mcp + ChromaDB
+└── flake.nix                     # Nix dev shell
 ```
 
 ## Development
-
-### Setup
 
 ```bash
 # Install dependencies
 uv sync
 
-# Install pre-commit and pre-push hooks
-uv run pre-commit install --install-hooks
-uv run pre-commit install --hook-type pre-push
-```
-
-### Running Tests
-
-```bash
+# Run tests
 uv run pytest
-uv run pytest --cov  # With coverage
-```
 
-### Linting and Formatting
+# Lint and format
+ruff check . --fix --unsafe-fixes && ruff format .
 
-```bash
-uv run ruff check . --fix
-uv run ruff format .
-```
-
-### Type Checking
-
-```bash
+# Type check
 uv run mypy app/
+
+# Run the server locally
+uv run news-mcp stdio
 ```
 
-### Docker Development
+### Docker
 
 ```bash
-# Run development container with hot reload
+# Production
+docker compose up
+
+# Development (hot reload)
 docker compose --profile dev up
 
-# Build base image (for publishing)
-docker compose --profile build build base
-
-# Build all images
-docker compose build
+# ChromaDB only (for local development)
+docker compose up chromadb -d
 ```
 
-### Using Nix (Optional)
+## Roadmap
 
-```bash
-nix develop  # Enter dev shell with all tools
-```
+Development is tracked in `.agent/goals/`:
 
-## Configuration
-
-
-### Environment Variables
-
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `LANGFUSE_PUBLIC_KEY` | Langfuse public key | - |
-| `LANGFUSE_SECRET_KEY` | Langfuse secret key | - |
-| `LANGFUSE_HOST` | Langfuse host URL | `https://cloud.langfuse.com` |
-
-
-### CLI Commands
-
-```bash
-uvx news-mcp --help
-
-Commands:
-  stdio             Start server in stdio mode (for Claude Desktop and local CLI)
-  sse               Start server in SSE mode (Server-Sent Events)
-  streamable-http   Start server in streamable HTTP mode (recommended for remote/Docker)
-
-# Examples:
-uvx news-mcp stdio                          # Local CLI mode
-uvx news-mcp sse --port 8000                # SSE on port 8000
-uvx news-mcp streamable-http --host 0.0.0.0 # Docker/remote mode
-```
-
-## CI/CD Workflow
-
-This project uses a CI-gated workflow to ensure code quality and safe releases:
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│  Feature Branch → Open PR                                   │
-│         ↓                                                    │
-│  CI Runs (lint, test, security)                            │
-│         ↓                                                    │
-│  ✅ CI Must Pass (enforced by branch protection)           │
-│         ↓                                                    │
-│  Merge to main                                              │
-└─────────────────────────────────────────────────────────────┘
-                         ↓
-┌─────────────────────────────────────────────────────────────┐
-│  CI Re-runs on main                                         │
-│         ↓                                                    │
-│  Release Workflow waits for CI Success                      │
-│         ↓                                                    │
-│  Docker Images Built & Pushed to GHCR                       │
-└─────────────────────────────────────────────────────────────┘
-                         ↓
-┌─────────────────────────────────────────────────────────────┐
-│  Manually Create GitHub Release                             │
-│         ↓                                                    │
-│  Publish Workflow verifies Release succeeded                │
-│         ↓                                                    │
-│  Package Published to PyPI                                  │
-└─────────────────────────────────────────────────────────────┘
-                         ↓
-┌─────────────────────────────────────────────────────────────┐
-│  CD Workflow deploys (staging/production)                   │
-└─────────────────────────────────────────────────────────────┘
-```
-
-**Key Safeguards:**
-- ✅ Branch protection ensures CI passes before merge
-- ✅ Tag pushes verify CI passed before building images
-- ✅ Publish workflow verifies Release succeeded before PyPI upload
-- ✅ CD workflow only deploys after Release completes
-
-**Manual Gates:**
-- 🔒 Creating GitHub Release (allows review before PyPI publish)
-- 🔒 Production deployments (requires manual approval)
-
-## Publishing
-
-### PyPI
-
-Configure trusted publisher at [PyPI](https://pypi.org/manage/account/publishing/):
-- Project name: `news-mcp`
-- Owner: `l4b4r4b4b4`
-- Repository: `news-mcp`
-- Workflow: `publish.yml`
-- Environment: `pypi`
-
-### Docker Images
-
-Images are automatically published to GHCR on:
-- Push to `main` branch → `latest` tag
-- Version tags (`v*.*.*`) → `latest`, `v0.0.1`, `0.0.1`, `0.0` tags
+- [x] **Goal 01** — Initial setup & v0.0.0 release
+- [ ] **Goal 02** — NewsAPI client & search tools (httpx, Pydantic models, RefCache)
+- [ ] **Goal 03** — Article content extraction & versioning (trafilatura, content hashing)
+- [ ] **Goal 04** — ChromaDB semantic search & retrieval (thin client, auto-index-on-search)
+- [ ] **Goal 05** — Supabase persistence & migrations (SQL schema, durable storage)
 
 ## License
 
-MIT License - see [LICENSE](LICENSE) for details.
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for development guidelines.
+MIT License — see [LICENSE](LICENSE) for details.
 
 ## Related Projects
 
-- [mcp-refcache](https://github.com/l4b4r4b4b4/mcp-refcache) - Reference-based caching for MCP servers
-- [FastMCP](https://github.com/jlowin/fastmcp) - High-performance MCP server framework
-- [Model Context Protocol](https://modelcontextprotocol.io/) - The underlying protocol specification
+- [mcp-refcache](https://github.com/l4b4r4b4b4/mcp-refcache) — Reference-based caching for MCP servers
+- [FastMCP](https://github.com/jlowin/fastmcp) — High-performance MCP server framework
+- [Model Context Protocol](https://modelcontextprotocol.io/) — Protocol specification
+- [NewsAPI.org](https://newsapi.org/) — News data API
