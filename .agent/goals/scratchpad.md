@@ -8,11 +8,11 @@
 
 | ID | Goal Name | Status | Priority | Last Updated |
 |----|-----------|--------|----------|--------------|
-| 01 | Initial Setup & Release v0.0.0 | 🟡 In Progress | Critical | 2025-01-01 |
-| 02 | (Reserved) | ⚪ Not Started | - | - |
-| 03 | (Reserved) | ⚪ Not Started | - | - |
-| 04 | (Reserved) | ⚪ Not Started | - | - |
-| 05 | (Reserved) | ⚪ Not Started | - | - |
+| 01 | Initial Setup & Release v0.0.0 | 🟡 In Progress | Critical | 2026-02-23 |
+| 02 | NewsAPI Client & Search Tools | ⚪ Not Started | High | 2026-02-23 |
+| 03 | Article Content Extraction & Versioning | ⚪ Not Started | High | 2026-02-23 |
+| 04 | ChromaDB Semantic Search & Retrieval | ⚪ Not Started | High | 2026-02-23 |
+| 05 | Supabase Persistence & Migrations | ⚪ Not Started | Medium | 2026-02-23 |
 
 ---
 
@@ -38,7 +38,66 @@
 ## Quick Links
 
 - [00-Template-Goal](./00-Template-Goal/scratchpad.md) — Template for new goals
-- [01-Initial-Setup-And-Release](./01-Initial-Setup-And-Release/scratchpad.md) — Complete setup and validate release pipeline
+- [01-Initial-Setup-And-Release](./01-Initial-Setup-And-Release/scratchpad.md) — Validate scaffolded project, fix config, publish 0.0.0
+- [02-NewsAPI-Client-And-Search-Tools](./02-NewsAPI-Client-And-Search-Tools/scratchpad.md) — httpx client, Pydantic models, search/headlines/sources MCP tools
+- [03-Article-Content-Extraction-And-Versioning](./03-Article-Content-Extraction-And-Versioning/scratchpad.md) — trafilatura extraction, content hashing, version-aware data model
+- [04-ChromaDB-Semantic-Search-And-Retrieval](./04-ChromaDB-Semantic-Search-And-Retrieval/scratchpad.md) — Chroma server (thin client), auto-index-on-search, article chunker
+- [05-Supabase-Persistence-And-Migrations](./05-Supabase-Persistence-And-Migrations/scratchpad.md) — SQL migrations, Supabase client, sync Chroma tracking
+
+---
+
+## Dependency Graph
+
+```
+Goal 01 (Setup & Release 0.0.0)
+  └──▶ Goal 02 (NewsAPI Client & Search Tools)
+         └──▶ Goal 03 (Article Extraction & Versioning)
+                ├──▶ Goal 04 (ChromaDB Semantic Search)
+                └──▶ Goal 05 (Supabase Persistence & Migrations)
+```
+
+- **Goal 01** is the foundation — validates the scaffold works and release pipeline is healthy.
+- **Goal 02** introduces the core NewsAPI integration — the primary data source.
+- **Goal 03** builds on Goal 02's raw API data with full-text extraction and the versioning data model.
+- **Goal 04** and **Goal 05** both depend on Goal 03's data model but are independent of each other.
+
+---
+
+## Architecture Overview
+
+```
+┌─────────────────────────────────────────────────────┐
+│                   MCP Clients (Agents)              │
+└──────────────────────┬──────────────────────────────┘
+                       │ MCP Protocol (stdio / streamable-http)
+┌──────────────────────▼──────────────────────────────┐
+│              FastMCP Server (server.py)              │
+│  ┌────────────────────────────────────────────────┐ │
+│  │ RefCache (preview, pagination, access control) │ │
+│  └────────────────────────────────────────────────┘ │
+│  ┌──────────┐ ┌──────────────┐ ┌────────────────┐  │
+│  │ Search   │ │ Extraction & │ │ Semantic Search │  │
+│  │ Tools    │ │ Versioning   │ │ Tools           │  │
+│  │ (Goal 2) │ │ (Goal 3)     │ │ (Goal 4)        │  │
+│  └────┬─────┘ └──────┬───────┘ └───────┬────────┘  │
+│       │              │                  │            │
+│  ┌────▼─────┐  ┌─────▼──────┐  ┌───────▼────────┐  │
+│  │ NewsAPI  │  │ trafilatura│  │ ChromaDB       │  │
+│  │ (httpx)  │  │ extractor  │  │ (thin client)  │  │
+│  └──────────┘  └────────────┘  └───────┬────────┘  │
+│                                        │            │
+│  ┌─────────────────────────────────────▼─────────┐  │
+│  │         Supabase (Goal 5)                     │  │
+│  │  articles │ article_versions │ tracking       │  │
+│  └───────────────────────────────────────────────┘  │
+└─────────────────────────────────────────────────────┘
+         ▲                              ▲
+         │                              │
+   ┌─────┴──────┐              ┌────────┴───────┐
+   │ NewsAPI.org │              │ ChromaDB Server│
+   │ (external)  │              │ (Docker)       │
+   └─────────────┘              └────────────────┘
+```
 
 ---
 
@@ -62,8 +121,7 @@
 
 ## Recent Activity
 
-- **2025-01-01:** Project generated with standard template variant
-- **2025-01-01:** Goal 01 created - Initial Setup & Release v0.0.0
-  - Critical first goal to validate entire development and release pipeline
-  - Ensures project works out of the box and all workflows function
-  - Publishing v0.0.0 validates packaging before real development begins
+- **2026-02-23:** Project generated from fastmcp-template (standard variant)
+- **2026-02-23:** 75 template tests passing, all deps installed
+- **2026-02-23:** Goals 01–05 planned based on high-level architecture discussion
+- **2026-02-23:** Goal 01 in progress — validating scaffold, preparing 0.0.0 release

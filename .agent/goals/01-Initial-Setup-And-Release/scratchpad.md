@@ -1,146 +1,108 @@
 # Goal 01: Initial Setup & Release v0.0.0
 
-> Complete post-generation setup and validate the entire release pipeline
+> **Status**: 🟡 In Progress
+> **Priority**: Critical
+> **Created**: 2026-02-23
+> **Updated**: 2026-02-23
 
----
+## Overview
 
-## Status: 🟡 In Progress
-
-**Created:** 2025-01-01
-**Priority:** Critical
-**Estimated Effort:** 1-2 hours
-
----
-
-## Objective
-
-Validate that News MCP works correctly after generation by:
-1. Setting up the development environment
-2. Running all tests and quality checks
-3. Publishing version 0.0.0 to test the complete release pipeline
-4. Verifying all workflows function end-to-end
-
----
+Validate the scaffolded project works correctly, clean up template defaults for our NewsAPI use case, and publish v0.0.0 to validate the release pipeline end-to-end.
 
 ## Success Criteria
 
-- [ ] Development environment setup complete (`uv sync` works)
-- [ ] All tests pass (`pytest` with ~75 tests)
-- [ ] Code quality checks pass (`ruff check` and `ruff format --check`)
+- [x] Development environment setup (`uv sync` works, all deps installed)
+- [x] All 75 template tests pass
+- [ ] Code quality checks pass (`ruff check` + `ruff format --check`)
+- [ ] `app/config.py` updated with news-mcp specific settings (NEWS_API_KEY, CHROMA_HOST, etc.)
+- [ ] `README.md` rewritten for news-mcp (not template boilerplate)
+- [ ] `CHANGELOG.md` has v0.0.0 entry
+- [ ] Server starts cleanly: `uv run news-mcp stdio`
 - [ ] CI workflow passes on GitHub
-- [ ] Version 0.0.0 successfully published to PyPI
-- [ ] Docker image builds and publishes (if enabled)
-- [ ] All workflows verified: CI → Release → Publish → CD
-
----
+- [ ] PyPI trusted publisher configured
+- [ ] v0.0.0 tag pushed → publish workflow succeeds
+- [ ] `pip install news-mcp==0.0.0` works in clean env
 
 ## Context & Background
 
-This is the foundational goal for every generated project. The .rules file emphasizes:
-> **First version is always 0.0.0** - Tests both initial implementation AND release workflow
+The project was generated from `fastmcp-template` (standard variant) and placed in
+`mcp-refcache/examples/news-mcp`. The scaffold is clean — 75 tests pass, all dependencies
+resolve. This goal is about housekeeping and release pipeline validation before we start
+building real tools in Goals 02–05.
 
-Publishing 0.0.0 immediately serves two purposes:
-1. **Validates the code works** - All tests pass, no import errors
-2. **Validates the release pipeline** - Packaging, PyPI publishing, Docker builds all function
+Per `.rules`: "First version is always 0.0.0 — Tests both initial implementation AND release workflow."
 
-This goal follows the .rules philosophy of building confidence through incremental releases: `0.0.0 → 0.0.x → 0.1.0 → 1.0.0`
+## What's Already Done
 
----
+- [x] Project scaffolded from `fastmcp-template` (standard variant)
+- [x] GitHub repo created: `l4b4r4b4b4/news-mcp` (public)
+- [x] Initial commit pushed
+- [x] `uv sync` successful — all deps installed including extra deps:
+  - httpx, trafilatura, chromadb, langchain-chroma, langchain-nomic,
+    langchain-core, langchain-text-splitters, nomic[local], tiktoken, supabase
+- [x] 75 tests pass (`uv run pytest`)
 
-## Implementation Checklist
+## Tasks
 
-### Phase 1: Local Environment Setup
-- [ ] Run `uv sync` to install dependencies
-- [ ] Verify Python 3.12 is being used
-- [ ] Check project structure matches expected layout
+| Task ID | Description | Status | Depends On |
+|---------|-------------|--------|------------|
+| Task-01 | Clean up config.py for news-mcp settings | ⚪ Not Started | — |
+| Task-02 | Rewrite README.md and CHANGELOG.md | ⚪ Not Started | — |
+| Task-03 | Lint, format, verify server starts | ⚪ Not Started | Task-01 |
+| Task-04 | Configure PyPI trusted publisher & release v0.0.0 | ⚪ Not Started | Task-03 |
 
-### Phase 2: Code Quality Verification
-- [ ] Run `pytest` - expect ~75 passing tests
-- [ ] Run `ruff check . --fix && ruff format .` - no issues
-- [ ] Run `uv run python -c "import news_mcp; print('Import successful')"` - verify package imports
+## Task Details
 
-### Phase 3: Git and CI Setup
-- [ ] Initialize git repository (if not already done)
-- [ ] Set up GitHub repository: `l4b4r4b4b4/news-mcp`
-- [ ] Push initial commit to main branch
-- [ ] Verify CI workflow passes (should run automatically on push)
+### Task-01: Clean up config.py
 
-### Phase 4: Release Pipeline Testing
-- [ ] Create and push tag `v0.0.0`: `git tag v0.0.0 && git push origin v0.0.0`
-- [ ] Verify Release workflow creates GitHub release
-- [ ] Verify Publish workflow uploads to PyPI
-- [ ] Verify Docker image builds and pushes to registry
+Update `app/config.py` to include news-mcp specific settings:
+- `NEWS_API_KEY` (required for NewsAPI.org)
+- `CHROMA_HOST` / `CHROMA_PORT` (for thin client → server)
+- `SUPABASE_URL` / `SUPABASE_KEY` (optional at this stage)
+- Keep existing cache/langfuse settings from template
+- Update `_get_default_sqlite_path()` to use `news-mcp` not template name
 
-### Phase 5: Verification
-- [ ] Confirm package is available on PyPI: `https://pypi.org/project/news-mcp/`
-- [ ] Test installation in clean environment: `pip install news-mcp==0.0.0`
-- [ ] Verify MCP server starts: `news-mcp`
+### Task-02: Rewrite README and CHANGELOG
 
----
+- `README.md`: Project description, planned features, quick start, env vars
+- `CHANGELOG.md`: v0.0.0 entry — "Initial scaffolded release"
+- Remove any template-specific boilerplate that doesn't apply
 
-## Configuration Summary
+### Task-03: Lint, format, verify
 
-**Template Variant:** standard
-**Components Included:**
-- ❌ Demo tools (minimal server only)
-- ❌ Secret tools (no API examples)
-- ✅ Langfuse integration (observability)
+- `ruff check . --fix --unsafe-fixes && ruff format .`
+- `uv run pytest` — confirm still 75 passing
+- `uv run news-mcp stdio` — verify server starts (Ctrl+C after)
 
-**Expected Test Count:** ~75 tests
+### Task-04: Release v0.0.0
 
----
+- Set up PyPI pending trusted publisher (manual step — user action required)
+- `git tag -a v0.0.0 -m "Initial release — validates release pipeline"`
+- `git push origin v0.0.0`
+- Verify publish workflow succeeds
 
-## Troubleshooting
+## Risks & Mitigations
 
-### Common Issues
-
-| Problem | Likely Cause | Solution |
-|---------|--------------|----------|
-| `uv sync` fails | Missing Python 3.12 | Install Python 3.12 with pyenv/conda |
-| Tests fail | Template generation issue | Check for leftover `{{cookiecutter.*}}` placeholders |
-| CI fails | Missing GitHub secrets | Add required secrets to repository settings |
-| PyPI publish fails | Package name taken | Choose different `project_slug` in cookiecutter |
-| Docker build fails | Missing dependencies | Check Dockerfile has all required packages |
-
-### Validation Commands
-
-```bash
-# Quick validation sequence
-uv sync
-pytest --tb=short
-ruff check . --fix && ruff format .
-uv run python -c "import news_mcp; print('✅ Import successful')"
-```
-
----
+| Risk | Impact | Likelihood | Mitigation |
+|------|--------|------------|------------|
+| PyPI name `news-mcp` already taken | High | Low | Check PyPI before tagging; rename if needed |
+| Extra deps cause import issues in packaging | Medium | Low | Test `pip install` in clean venv after publish |
 
 ## Dependencies
 
-**Upstream:** None (this is the foundation goal)
-**Downstream:** All future development depends on this working
-
----
+- **Upstream**: None (foundation goal)
+- **Downstream**: All goals 02–05 depend on this being complete
 
 ## Notes & Decisions
 
-### Why 0.0.0 First?
-From .rules: "Starting at 0.0.0 accomplishes two critical goals:
-1. **Tests implementation** - Validates the initial code works  
-2. **Tests release workflow** - Forces you to get packaging right from day one"
+### Why not start building tools immediately?
 
-The 0.0.0 release signals "experimental test release - expect issues" which is honest for a newly generated project.
+Tempting to skip 0.0.0 and jump to Goal 02, but the `.rules` philosophy is correct here:
+validating the release pipeline *before* adding complexity catches packaging issues early
+(missing deps in `[project.dependencies]`, broken imports, etc.). Better to find those
+with a minimal codebase than after 2000 lines of tool code.
 
-### Template-Specific Expectations
+### Template variant choice: standard
 
-**Standard Variant:** Balanced feature set with ~75 tests. Good default for most MCP server projects.
-
-
-
----
-
-## References
-
-- [FastMCP Documentation](https://github.com/jlowin/fastmcp)
-- [MCP RefCache Documentation](https://github.com/l4b4r4b4b4/mcp-refcache)
-- [Project .rules file](../../.rules) - Development guidelines
-- [PyPI Project Page](https://pypi.org/project/news-mcp/) - After 0.0.0 release
+We chose `standard` over `full` because we don't need demo/secret tools — all our tools
+will be real NewsAPI integrations. Standard gives us Langfuse tracing out of the box.

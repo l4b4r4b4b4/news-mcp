@@ -5,68 +5,37 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.0.3] - 2024-12-14
+## [Unreleased]
+
+### Planned
+
+- **NewsAPI.org search tools** — `search_headlines`, `search_everything`, `list_sources` (Goal 02)
+- **Article content extraction** — full-text via trafilatura with version tracking (Goal 03)
+- **ChromaDB semantic search** — auto-index-on-search with thin client → server mode (Goal 04)
+- **Supabase persistence** — SQL migrations, durable article/version storage (Goal 05)
+
+## [0.0.0] - 2026-02-23
 
 ### Added
 
-- **Template usage documentation** - "Using This Template" section in README
-- **Rename instructions** - Step-by-step guide to rename project for your own use
-- **Tool creation guide** - How to add new tools to the template
+- Initial scaffolded release from [fastmcp-template](https://github.com/l4b4r4b4b4/fastmcp-template) (standard variant)
+- Core server infrastructure with [mcp-refcache](https://github.com/l4b4r4b4b4/mcp-refcache) integration
+  - `get_cached_result` — paginate through cached results
+  - `health_check` — server health status
+  - Admin tools (permission-gated cache inspection)
+- Langfuse tracing integration for observability
+  - `enable_test_context`, `set_test_context`, `reset_test_context`, `get_trace_info`
+- Configuration with pydantic-settings:
+  - `NEWS_API_KEY` — NewsAPI.org API key (required for upcoming search tools)
+  - `CHROMA_HOST` / `CHROMA_PORT` — ChromaDB server connection (for upcoming semantic search)
+  - `SUPABASE_URL` / `SUPABASE_KEY` — optional persistent storage (for upcoming article versioning)
+  - Cache backend auto-selection (sqlite for stdio, redis for HTTP modes)
+- CLI entry point: `news-mcp stdio | sse | streamable-http`
+- Docker support: production, development, and base images
+- GitHub Actions CI/CD: lint, test, security scan, PyPI publish, GHCR containers
+- 75 tests passing with ≥73% coverage requirement
+- Nix flake for reproducible development environment
+- Pre-commit hooks (ruff, mypy, bandit)
 
-### Changed
-
-- **README improvements** - Updated CLI examples, project structure, Docker instructions
-- **Fixed outdated references** - Removed Chainguard references, updated workflow names
-
-## [0.0.2] - 2024-12-14
-
-### Fixed
-
-- **Docker image**: Replace Chainguard with `python:slim` base image
-  - Chainguard free tier only offers Python 3.14
-  - Langfuse doesn't support Python 3.14 yet (pydantic v1 compatibility)
-- **Version detection**: Handle `PackageNotFoundError` when running from source
-  - Falls back to `0.0.0-dev` for Docker source-copy builds
-
-### Changed
-
-- **Python support**: Drop Python 3.14 from CI matrix (3.12 and 3.13 only)
-- **Docker**: Add `PYTHON_VERSION` build arg (default: 3.12)
-- **Zed settings**: Use `uvx news-mcp stdio` (PyPI install)
-
-## [0.0.1] - 2024-12-14
-
-### Added
-
-- Initial release of News MCP
-- Core server implementation with mcp-refcache integration
-- Example tools demonstrating caching patterns:
-  - `hello` - Simple greeting tool (no caching)
-  - `generate_items` - Generate items with public namespace caching
-  - `store_secret` - Store secrets with EXECUTE-only agent permissions
-  - `compute_with_secret` - Private computation without revealing values
-  - `get_cached_result` - Paginate through cached results
-  - `health_check` - Server health status
-- Admin tools registration (permission-gated)
-- Template guide prompt for usage instructions
-- CLI with stdio and SSE transport options
-- Project configuration:
-  - UV-based dependency management
-  - Nix flake for reproducible development environment
-  - Ruff linting and formatting
-  - Pytest with asyncio support
-  - Pre-commit hooks (ruff, mypy, bandit, safety)
-- GitHub Actions workflows:
-  - CI pipeline with Python 3.12/3.13 matrix
-  - Release workflow for version tags
-- IDE configuration:
-  - Zed settings with Pyright LSP and MCP context servers
-  - GitHub Copilot instructions
-- Documentation:
-  - Contributing guidelines
-  - Project rules for AI coding assistants
-
-[Unreleased]: https://github.com/l4b4r4b4b4/news-mcp/compare/v0.0.3...HEAD
-[0.0.3]: https://github.com/l4b4r4b4b4/news-mcp/releases/tag/v0.0.3
-[0.0.2]: https://github.com/l4b4r4b4b4/news-mcp/releases/tag/v0.0.2
-[0.0.1]: https://github.com/l4b4r4b4b4/news-mcp/releases/tag/v0.0.1
+[Unreleased]: https://github.com/l4b4r4b4b4/news-mcp/compare/v0.0.0...HEAD
+[0.0.0]: https://github.com/l4b4r4b4b4/news-mcp/releases/tag/v0.0.0

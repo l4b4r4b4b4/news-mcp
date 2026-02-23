@@ -1,16 +1,40 @@
 # Docker Compose for News MCP
 #
 # Usage:
-#   docker compose up                    # Run production server
+#   docker compose up                    # Run production server + ChromaDB
+#   docker compose up chromadb -d        # Run ChromaDB only (for local dev)
 #   docker compose --profile dev up      # Run development server with hot reload
 #   docker compose build                 # Build all images
 #
+# Environment variables (required):
+#   NEWS_API_KEY: NewsAPI.org API key
+#
 # Environment variables (optional):
 #   PYTHON_VERSION: Python version for images (default: 3.12)
+#   CHROMA_HOST, CHROMA_PORT: ChromaDB connection (default: chromadb:8000 in Docker network)
+#   SUPABASE_URL, SUPABASE_KEY: Supabase persistence
 #   LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY, LANGFUSE_HOST
 
 services:
-  # Production server
+  # ── ChromaDB vector database (semantic search backend) ─────────────────
+  chromadb:
+    image: chromadb/chroma:latest
+    ports:
+      - "${CHROMA_PORT:-8100}:8000"
+    volumes:
+      - chroma_data:/chroma/chroma
+    environment:
+      - ANONYMIZED_TELEMETRY=FALSE
+      - IS_PERSISTENT=TRUE
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/heartbeat"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  # ── Production server ──────────────────────────────────────────────────
   news-mcp:
     build:
       context: .
@@ -22,12 +46,23 @@ services:
     ports:
       - "8000:8000"
     environment:
+      - NEWS_API_KEY=${NEWS_API_KEY:?NEWS_API_KEY is required}
+      # ChromaDB — use Docker network hostname (chromadb service, internal port 8000)
+      - CHROMA_HOST=chromadb
+      - CHROMA_PORT=8000
+      # Supabase (optional)
+      - SUPABASE_URL=${SUPABASE_URL:-}
+      - SUPABASE_KEY=${SUPABASE_KEY:-}
+      # Langfuse (optional)
       - LANGFUSE_PUBLIC_KEY=${LANGFUSE_PUBLIC_KEY:-}
       - LANGFUSE_SECRET_KEY=${LANGFUSE_SECRET_KEY:-}
       - LANGFUSE_HOST=${LANGFUSE_HOST:-https://cloud.langfuse.com}
+    depends_on:
+      chromadb:
+        condition: service_healthy
     restart: unless-stopped
 
-  # Development server with hot reload
+  # ── Development server with hot reload ─────────────────────────────────
   dev:
     build:
       context: .
@@ -39,13 +74,24 @@ services:
     volumes:
       - ./app:/app/app:ro
     environment:
+      - NEWS_API_KEY=${NEWS_API_KEY:-}
+      # ChromaDB — use Docker network hostname
+      - CHROMA_HOST=chromadb
+      - CHROMA_PORT=8000
+      # Supabase (optional)
+      - SUPABASE_URL=${SUPABASE_URL:-}
+      - SUPABASE_KEY=${SUPABASE_KEY:-}
+      # Langfuse (optional)
       - LANGFUSE_PUBLIC_KEY=${LANGFUSE_PUBLIC_KEY:-}
       - LANGFUSE_SECRET_KEY=${LANGFUSE_SECRET_KEY:-}
       - LANGFUSE_HOST=${LANGFUSE_HOST:-https://cloud.langfuse.com}
+    depends_on:
+      chromadb:
+        condition: service_healthy
     profiles:
       - dev
 
-  # Build the base image (for publishing)
+  # ── Build the base image (for publishing) ──────────────────────────────
   base:
     build:
       context: .
@@ -55,3 +101,7 @@ services:
     image: ghcr.io/l4b4r4b4b4/news-mcp-base:latest
     profiles:
       - build
+
+volumes:
+  chroma_data:
+    driver: local
